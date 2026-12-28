@@ -90,10 +90,11 @@ export default function WhatsAppOutboxTab({
       }
       const json = (await res.json()) as {
         logs: WhatsAppLogItem[];
-        providerMode: string;
+        whatsappMode?: "META_CLOUD" | "SANDBOX";
+        providerMode?: string;
       };
       setLogs(json.logs ?? []);
-      setProviderMode(json.providerMode ?? "SANDBOX");
+      setProviderMode(json.whatsappMode ?? json.providerMode ?? "SANDBOX");
     } catch {
       onNotify("error", "Failed to load WhatsApp outbox logs");
     } finally {
@@ -146,7 +147,9 @@ export default function WhatsAppOutboxTab({
                   }`}
                 >
                   <Smartphone className="h-3 w-3" />
-                  Mode: {providerMode}
+                  {providerMode === "META_CLOUD"
+                    ? "Live Meta Cloud API"
+                    : "Sandbox Outbox Mode"}
                 </span>
               </div>
               <p className="text-sm text-slate-500">
@@ -194,6 +197,32 @@ export default function WhatsAppOutboxTab({
             </button>
           </div>
         </div>
+
+        {providerMode === "META_CLOUD" ? (
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900">
+            <p className="font-semibold">Live Meta Cloud API</p>
+            <p className="mt-0.5 text-xs text-emerald-800">
+              Outbound template messages are configured for live delivery through
+              Meta WhatsApp Cloud API.
+            </p>
+          </div>
+        ) : (
+          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900">
+            <p className="font-semibold">Sandbox Outbox Mode</p>
+            <p className="mt-0.5 text-xs text-amber-800">
+              Messages are currently simulated locally. Add{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+                WHATSAPP_TOKEN
+              </code>{" "}
+              and{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+                WHATSAPP_PHONE_NUMBER_ID
+              </code>{" "}
+              in Vercel and Convex Production environment variables with approved
+              Meta templates to deliver messages to real WhatsApp numbers.
+            </p>
+          </div>
+        )}
 
         {loading && logs.length === 0 ? (
           <div className="h-44 animate-pulse rounded-xl bg-slate-100" />

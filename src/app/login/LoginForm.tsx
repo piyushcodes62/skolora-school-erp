@@ -218,6 +218,9 @@ export function LoginForm({
                       )}
                     </button>
                   </div>
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Forgot your password? Contact your school administrator for a password reset.
+                  </p>
                 </div>
 
                 <button

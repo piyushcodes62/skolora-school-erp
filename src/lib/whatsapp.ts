@@ -62,8 +62,15 @@ function getWhatsAppConfig(): {
   };
 }
 
-function formatMetaPhone(phone: string): string {
-  return phone.trim().replace(/^\+/, "");
+export function formatMetaPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+  return digits;
 }
 
 async function postToMetaCloudApi(params: {

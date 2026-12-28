@@ -34,8 +34,39 @@ export function Footer({
             </Link>
           </div>
         </div>
-        <div className="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-400">
-          © {year} {schoolName}. All rights reserved.
+        <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-slate-400">
+            © {year} {schoolName}. All rights reserved.
+          </p>
+          <nav
+            aria-label="Legal and support"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
+          >
+            <Link
+              href="/terms"
+              className="hover:text-indigo-700 transition-colors"
+            >
+              Terms &amp; Conditions
+            </Link>
+            <Link
+              href="/contact"
+              className="hover:text-indigo-700 transition-colors"
+            >
+              Contact Us
+            </Link>
+            <Link
+              href="/privacy"
+              className="hover:text-indigo-700 transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/refund-policy"
+              className="hover:text-indigo-700 transition-colors"
+            >
+              Refund &amp; Cancellation
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation } from "./lib/server";
+import { internalAction, internalMutation, internalQuery } from "./lib/server";
 
 const BATCH_SIZE = 20;
 const CONCURRENCY = 5;
@@ -121,6 +121,28 @@ export const finalizeWhatsAppQueueItem = internalMutation({
   },
 });
 
+export const hasPendingWhatsAppItems = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<boolean> => {
+    const row = await ctx.db
+      .query("whatsappQueueItems")
+      .withIndex("by_status_created", (q) => q.eq("status", "PENDING"))
+      .first();
+    return Boolean(row);
+  },
+});
+
+function formatMetaPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+  return digits;
+}
+
 async function sendOneItem(params: {
   recipientPhone: string;
   templateName: string;
@@ -154,7 +176,7 @@ async function sendOneItem(params: {
         },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: params.recipientPhone.trim().replace(/^\+/, ""),
+          to: formatMetaPhone(params.recipientPhone),
           type: "template",
           template: {
             name: params.templateName,
@@ -265,10 +287,14 @@ export const processWhatsAppBatch = internalAction({
       );
     }
 
-    if (claimed.hasMore) {
+    const hasMore = await ctx.runQuery(
+      internal.whatsappQueue.hasPendingWhatsAppItems,
+      {}
+    );
+    if (hasMore) {
       await ctx.scheduler.runAfter(0, internal.whatsappQueue.processWhatsAppBatch, {});
     }
 
-    return { processed, hasMore: claimed.hasMore };
+    return { processed, hasMore };
   },
 });

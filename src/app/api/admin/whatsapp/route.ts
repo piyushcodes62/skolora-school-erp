@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { ROLES } from "@/lib/constants";
 import { convexInternal, convexQuery } from "@/lib/convex-server";
+import { getEnv } from "@/lib/env";
 
 export async function GET(req: Request) {
   const auth = await requireAuth(req, [ROLES.ADMIN]);
@@ -21,5 +22,15 @@ export async function GET(req: Request) {
     limit,
   });
 
-  return NextResponse.json({ logs });
+  const env = getEnv();
+  const whatsappMode =
+    env.WHATSAPP_TOKEN.trim() && env.WHATSAPP_PHONE_NUMBER_ID.trim()
+      ? ("META_CLOUD" as const)
+      : ("SANDBOX" as const);
+
+  return NextResponse.json({
+    logs,
+    whatsappMode,
+    providerMode: whatsappMode,
+  });
 }
