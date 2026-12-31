@@ -105,7 +105,7 @@ export async function PATCH(req: Request) {
     );
 
     try {
-      revalidateTag("school-settings");
+      revalidateTag("school-settings", "max");
     } catch {
       // Called outside Next.js static generation store (e.g., direct route test)
     }

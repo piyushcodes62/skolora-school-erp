@@ -19,7 +19,7 @@ function buildSharedCspTail(): string[] {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com",
     "connect-src 'self' https://*.convex.cloud wss://*.convex.cloud",
     "object-src 'none'",
     "frame-ancestors 'none'",
@@ -38,7 +38,7 @@ export function buildNonceCsp(nonce: string, isDev: boolean): string {
 
 /**
  * Strict static-asset fallback CSP (zero 'unsafe-inline' in script-src)
- * applied only on static asset paths skipped by middleware.ts.
+ * applied only on static asset paths skipped by proxy.ts.
  */
 export function buildStaticAssetCsp(isDev: boolean): string {
   const scriptSrc = isDev

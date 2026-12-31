@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config";
 import { NextRequest } from "next/server";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 import { GET as adminAnalyticsGet } from "@/app/api/admin/analytics/route";
 import { GET as adminAuditLogsGet } from "@/app/api/admin/audit-logs/route";
 import { POST as adminNoticesPost } from "@/app/api/admin/notices/route";
@@ -2720,14 +2720,21 @@ describe("7. Master Audit Hardening Regressions (Revocation, Anti-Enumeration, R
     }
   });
 
-  it("issues per-request nonce CSP in middleware and evaluates dates in Asia/Kolkata IST", () => {
+  it("issues per-request nonce CSP in proxy and evaluates dates in Asia/Kolkata IST", () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    Object.assign(process.env, { NODE_ENV: "production" });
     const req = new NextRequest("https://skolora.example/login", {
       headers: { "x-forwarded-proto": "https" },
     });
-    const res = middleware(req);
+    const res = proxy(req);
+    Object.assign(process.env, { NODE_ENV: prevNodeEnv });
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("script-src 'self' 'nonce-");
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(csp).toContain("https://challenges.cloudflare.com");
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("strict-transport-security")).toContain("max-age=31536000");
     expect(res.headers.get("x-frame-options")).toBe("DENY");
 
     // 2026-01-31T19:00:00Z is 2026-02-01 00:30 IST

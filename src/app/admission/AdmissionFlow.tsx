@@ -25,6 +25,7 @@ import {
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 
 export interface PublicClassOption {
   id: string;
@@ -72,11 +73,15 @@ export function AdmissionFlow({
   demoPaymentsEnabled,
   initialApplicationId,
   schoolName,
+  turnstileSiteKey = null,
+  nonce,
 }: {
   initialClasses: PublicClassOption[];
   demoPaymentsEnabled: boolean;
   initialApplicationId: string | null;
   schoolName: string;
+  turnstileSiteKey?: string | null;
+  nonce?: string;
 }) {
   const [classes, setClasses] = useState<PublicClassOption[]>(initialClasses);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -98,6 +103,8 @@ export function AdmissionFlow({
 
   const [submittingForm, setSubmittingForm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // Step 2 & 3 checkout/confirmation state
   const [application, setApplication] = useState<ApplicationState | null>(null);
@@ -162,11 +169,18 @@ export function AdmissionFlow({
       const formData = new FormData();
       formData.append("purpose", purpose);
       formData.append("file", file);
+      if (turnstileSiteKey && turnstileToken) {
+        formData.append("turnstileToken", turnstileToken);
+      }
 
       const res = await fetch("/api/files/upload", {
         method: "POST",
         body: formData,
       });
+
+      if (turnstileSiteKey) {
+        setTurnstileResetKey((k) => k + 1);
+      }
 
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -259,12 +273,19 @@ export function AdmissionFlow({
       };
       if (birthCert?.id) payload.birthCertFileId = birthCert.id;
       if (photoDoc?.id) payload.photoFileId = photoDoc.id;
+      if (turnstileSiteKey && turnstileToken) {
+        payload.turnstileToken = turnstileToken;
+      }
 
       const res = await fetch("/api/admissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+      if (turnstileSiteKey) {
+        setTurnstileResetKey((k) => k + 1);
+      }
 
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -706,6 +727,20 @@ export function AdmissionFlow({
               </div>
 
               {/* Optional Document Uploads */}
+              {turnstileSiteKey && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+                  <p className="text-xs font-medium text-slate-700">
+                    Security Verification (complete before uploading documents or submitting)
+                  </p>
+                  <TurnstileWidget
+                    siteKey={turnstileSiteKey}
+                    nonce={nonce}
+                    resetKey={turnstileResetKey}
+                    onToken={setTurnstileToken}
+                  />
+                </div>
+              )}
+
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">

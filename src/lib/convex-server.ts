@@ -15,7 +15,7 @@ export function ensureConvexEnvLoaded(): void {
     return;
   }
   for (const filename of [".env.local", ".env"]) {
-    const filePath = path.resolve(process.cwd(), filename);
+    const filePath = path.resolve(/*turbopackIgnore: true*/ process.cwd(), filename);
     if (!fs.existsSync(filePath)) continue;
     try {
       const content = fs.readFileSync(filePath, "utf8");

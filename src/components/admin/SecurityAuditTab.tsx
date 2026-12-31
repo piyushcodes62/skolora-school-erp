@@ -68,6 +68,7 @@ export default function SecurityAuditTab({
   const [users, setUsers] = useState<SecurityUserItem[]>([]);
   const [actionFilter, setActionFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [lockingUserId, setLockingUserId] = useState<string | null>(null);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [tempResetBanner, setTempResetBanner] = useState<{
@@ -93,6 +94,7 @@ export default function SecurityAuditTab({
         };
         setLogs(j.logs ?? []);
         setUsers(j.users ?? []);
+        setNowMs(Date.now());
       } else {
         onNotify("error", await extractApiError(auditRes));
       }
@@ -157,8 +159,6 @@ export default function SecurityAuditTab({
       setLockingUserId(null);
     }
   };
-
-  const nowMs = Date.now();
 
   return (
     <div className="space-y-8">

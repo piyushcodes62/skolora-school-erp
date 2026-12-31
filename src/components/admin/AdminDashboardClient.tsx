@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   GraduationCap,
   IndianRupee,
+  KeyRound,
   LogOut,
   Megaphone,
   MessageSquare,
@@ -160,6 +162,13 @@ export default function AdminDashboardClient({
             >
               Admission Portal
             </a>
+            <Link
+              href="/change-password"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span>Change Password</span>
+            </Link>
             <button
               type="button"
               onClick={() => void handleLogout()}

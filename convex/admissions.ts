@@ -283,7 +283,7 @@ export const settlePaymentAtomic = internalMutation({
     const schoolId = `${schoolCode}-${args.currentYear}-${String(nextSeq).padStart(4, "0")}`;
 
     const parentEmail = admission.parentEmail.toLowerCase();
-    let parentUser = await ctx.db
+    const parentUser = await ctx.db
       .query("users")
       .withIndex("by_email", (q) => q.eq("email", parentEmail))
       .unique();
