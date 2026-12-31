@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import schema from "../convex/schema";
 import {
@@ -10,34 +8,11 @@ import {
 import { hasConvexConfig } from "../src/lib/convex-server";
 import { DEMO_SEED_EMAILS } from "../src/lib/seed-safety";
 import { validateBackupPayload } from "../scripts/migrate-prisma-to-convex";
-
-const EXPECTED_TABLES = [
-  "schoolSettings",
-  "users",
-  "schoolClasses",
-  "subjects",
-  "teacherAssignments",
-  "schoolIdSequences",
-  "uploadedFiles",
-  "students",
-  "admissionApplications",
-  "feeInvoices",
-  "paymentTransactions",
-  "attendanceRecords",
-  "leaveApplications",
-  "examTerms",
-  "examMarks",
-  "studyModules",
-  "moduleProgress",
-  "quizTests",
-  "quizQuestions",
-  "quizAttempts",
-  "homeworks",
-  "timetableEntries",
-  "notices",
-  "whatsAppLogs",
-  "auditLogs",
-] as const;
+import {
+  EXPECTED_BACKUP_TABLES as EXPECTED_TABLES,
+  buildInMemoryBackupFixture,
+  loadBackupJsonForTest,
+} from "./helpers/backup-fixture";
 
 describe("Convex Schema, Security Parity & Safe Migration Tooling", () => {
   it("defines all 25 Prisma domain tables plus revokedTokens and whatsappQueueItems inside convex/schema.ts", () => {
@@ -71,20 +46,16 @@ describe("Convex Schema, Security Parity & Safe Migration Tooling", () => {
   });
 
   it("validates generated database backup integrity and rejects corrupted counts", async () => {
-    const backupDir = path.resolve(process.cwd(), "storage", "backups");
-    const files = await fs.readdir(backupDir);
-    const jsonBackups = files.filter((f) => f.endsWith(".json")).sort();
-    expect(jsonBackups.length).toBeGreaterThanOrEqual(1);
-
-    const latestBackup = await fs.readFile(
-      path.join(backupDir, jsonBackups[jsonBackups.length - 1]!),
-      "utf8"
-    );
-    const validated = await validateBackupPayload(latestBackup);
+    const rawBackup = await loadBackupJsonForTest();
+    const validated = await validateBackupPayload(rawBackup);
     for (const table of EXPECTED_TABLES) {
       expect(typeof validated.counts[table]).toBe("number");
       expect(Array.isArray(validated.data[table])).toBe(true);
     }
+
+    // Always validate the in-memory CI fixture explicitly as well.
+    const fixtureValidated = await validateBackupPayload(buildInMemoryBackupFixture());
+    expect(fixtureValidated.counts.students).toBe(1);
 
     const tampered = JSON.stringify({
       counts: { users: 999 },

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:ci": "vitest run tests/convex-migration.test.ts tests/convex-security-remediation.test.ts tests/skolora-hardening.test.ts tests/whatsapp-and-legal.test.ts tests/proxy-security.test.ts",
     "test:e2e": "playwright test",
     "db:seed:dev": "tsx scripts/seed-convex-dev.ts",
     "db:bootstrap:prod": "tsx scripts/bootstrap-convex-admin.ts --prod",

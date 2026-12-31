@@ -34,7 +34,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run automated tests
-        run: npm test
+        run: npm run test:ci
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

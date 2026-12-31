@@ -1,6 +1,4 @@
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { exportJWK, jwtVerify, createLocalJWKSet } from "jose";
 import { describe, expect, it } from "vitest";
 import { getEnv } from "../src/lib/env";
@@ -14,6 +12,10 @@ import {
   analyzeBackupIntegrity,
   validateBackupPayload,
 } from "../scripts/migrate-prisma-to-convex";
+import {
+  buildInMemoryBackupFixture,
+  loadBackupJsonForTest,
+} from "./helpers/backup-fixture";
 
 describe("Skolora Convex Security Remediation Suite", () => {
   it("starts and validates getEnv() without obsolete DATABASE_URL", () => {
@@ -127,20 +129,18 @@ describe("Skolora Convex Security Remediation Suite", () => {
   });
 
   it("analyzes real backup integrity, detects orphans/duplicates/bad timestamps, and reconciles financial totals", async () => {
-    const backupDir = path.resolve(process.cwd(), "storage", "backups");
-    const files = await fs.readdir(backupDir);
-    const jsonBackups = files.filter((f) => f.endsWith(".json")).sort();
-    expect(jsonBackups.length).toBeGreaterThanOrEqual(1);
-
-    const raw = await fs.readFile(
-      path.join(backupDir, jsonBackups[jsonBackups.length - 1]!),
-      "utf8"
-    );
+    const raw = await loadBackupJsonForTest();
     const validated = await validateBackupPayload(raw);
     const report = analyzeBackupIntegrity(validated.data);
     expect(report.valid).toBe(true);
     expect(report.errors).toEqual([]);
     expect(typeof report.financialTotals.totalInvoicesInr).toBe("number");
+
+    // Also verify the in-memory fixture passes integrity checks in CI when storage/backups is absent.
+    const fixtureValidated = await validateBackupPayload(buildInMemoryBackupFixture());
+    const fixtureReport = analyzeBackupIntegrity(fixtureValidated.data);
+    expect(fixtureReport.valid).toBe(true);
+    expect(fixtureReport.financialTotals.totalInvoicesInr).toBe(1500);
 
     const bad = analyzeBackupIntegrity({
       users: [
